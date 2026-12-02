@@ -25,6 +25,7 @@ export function Home({ onRecipe, onShopping, onEdit }: { onRecipe: (id: string, 
   const list = active?.shoppingList.items ?? [];
   const people = active?.params.people ?? state.profile.people;
   const meals = state.plan.length;
+  const extraPortions = state.plan.reduce((sum, meal) => sum + meal.portions - people, 0);
   const compatible = eligibleRecipes(state.profile, recipes);
   const compatibleIds = new Set(compatible.map(recipe => recipe.id));
   const needsRefresh = state.plan.some(meal => !compatibleIds.has(meal.recipeId));
@@ -69,11 +70,12 @@ export function Home({ onRecipe, onShopping, onEdit }: { onRecipe: (id: string, 
         <Text style={{ color: '#DDF4E6', fontSize: 14 }}>{target.difference === 0 ? 'Meta atingida' :
           `${money(Math.abs(target.difference))} ${target.difference > 0 ? 'abaixo' : 'acima'} do ${targetLabel}`}</Text>
         {!target.reached && <Text style={{ color: '#DDF4E6', fontSize: 14, lineHeight: 20 }}>
-          Com as receitas e porções selecionadas, o total ficou fora da faixa de {money(target.minimum)} a {money(target.amount)}.
+          Com as receitas e porções selecionadas, o total ficou fora da faixa de {money(target.minimum)} a {money(target.maximum ?? target.amount)}.
         </Text>}
       </View>}
       <View style={{ height: 8, borderRadius: 8, backgroundColor: '#478B70', overflow: 'hidden' }}><View style={{ height: '100%', width: `${percent}%`, borderRadius: 8, backgroundColor: total > budget ? '#FFC77B' : '#B6F0CF' }}/></View>
       <Text style={{ color: '#DDF4E6', fontSize: 14 }}>{meals} refeições em {days} dias · {people} {people === 1 ? 'pessoa' : 'pessoas'}</Text>
+      {extraPortions > 0 && <Text style={{ color: '#DDF4E6', fontSize: 14 }}>{extraPortions === 1 ? 'Inclui 1 porção extra' : `Inclui ${extraPortions} porções extras`} para guardar.</Text>}
       <Text style={{ color: '#DDF4E6', fontSize: 13, lineHeight: 19 }}>{active?.params.mealKind === 'snack' ? 'Só lanche.' : active?.params.mealsPerDay === 2 ? 'Almoço e jantar.' : active?.params.mealKind === 'main' ? 'Só jantar.' : 'Refeições selecionadas.'} Consulte a origem dos preços na lista.</Text>
     </View>
     <Pressable onPress={onShopping} accessibilityRole="button" accessibilityLabel="Abrir lista de compras" style={{ flexDirection: 'row', alignItems: 'center', padding: 18, borderRadius: 22, backgroundColor: '#F0F7F3', gap: 15 }}>
@@ -90,7 +92,7 @@ export function Home({ onRecipe, onShopping, onEdit }: { onRecipe: (id: string, 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 15 }}>
         {[...state.plan].sort((a, b) => state.preferences.weekStart === 'Domingo' ? Number(b.day.startsWith('Domingo')) - Number(a.day.startsWith('Domingo')) : 0).map(entry => {
           const recipe = recipes.find(r => r.id === entry.recipeId);
-          return recipe ? <View key={entry.day} style={{ width: columns === 3 ? '31.5%' : columns === 2 ? '48%' : '100%' }}><RecipeCard day={entry.day} recipe={recipe} onPress={() => onRecipe(recipe.id, entry.day)} /></View> : null;
+          return recipe ? <View key={entry.day} style={{ width: columns === 3 ? '31.5%' : columns === 2 ? '48%' : '100%' }}><RecipeCard day={entry.day} recipe={recipe} detail={entry.portions > people ? `Preparar ${entry.portions} porções` : undefined} onPress={() => onRecipe(recipe.id, entry.day)} /></View> : null;
         })}
       </View>
       {!state.plan.length && <Card><Text style={{ color: c.muted }}>Nenhuma receita compatível. Ajuste suas preferências para montar um plano.</Text></Card>}

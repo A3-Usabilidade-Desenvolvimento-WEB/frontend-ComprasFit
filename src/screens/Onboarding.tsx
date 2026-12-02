@@ -8,7 +8,6 @@ import { appliances, applianceLabel, eligibleRecipes, filterAdjustment, money } 
 import type { MealCoverage, Profile } from '../data/planner';
 import { useResponsive } from '../components/responsive';
 import { useApp } from '../state/AppState';
-import { ApiError } from '../services/api';
 import { normalizePersonName, personNameError, personNameMaxLength } from '../data/personName';
 
 
@@ -26,7 +25,6 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
     state.profile.expectedSpend?.toFixed(2).replace('.', ',') ?? '');
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState('');
-  const [suggestedSpend, setSuggestedSpend] = useState<number>();
   const updateProfile = (patch: Partial<Profile>) => setProfile(current => ({ ...current, ...patch }));
   const c = useTheme();
   const { wide } = useResponsive();
@@ -56,11 +54,10 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
       setStep(5);
       return;
     }
-    setGenerating(true); setMessage(''); setSuggestedSpend(undefined);
+    setGenerating(true); setMessage('');
     try { await generate({ ...profile, name: validName, expectedSpend }); onFinish(); }
     catch (error) {
       setMessage(error instanceof Error ? error.message : 'Falha ao gerar o planejamento.');
-      if (error instanceof ApiError) setSuggestedSpend(error.suggestedExpectedSpend);
     }
     finally { setGenerating(false); }
   };
@@ -162,7 +159,7 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
                 onChangeText={setExpectedSpendText} placeholder="0,00" placeholderTextColor={c.muted}
                 style={{ flex: 1, paddingVertical: 12, fontSize: 16, color: c.text }} />
             </View>
-            <Text style={{ color: c.muted, lineHeight: 20 }}>Buscamos gastar até R$ 5 abaixo do valor previsto. Se o campo ficar vazio, buscamos gastar até R$ 100 abaixo do limite semanal.</Text>
+            <Text style={{ color: c.muted, lineHeight: 20 }}>Buscamos ficar a até R$ 5 do gasto previsto, respeitando o limite semanal. Se o campo ficar vazio, buscamos ficar até R$ 100 abaixo do limite. A lista pode incluir ingredientes para preparar porções extras.</Text>
             {!!spendError && <Text accessibilityRole="alert" style={{ color: '#B44335' }}>{spendError}</Text>}
           </View>
           <Chip title="Economizar" selected={profile.buyingPreference === 'lowest_price'} onPress={() => updateProfile({ buyingPreference: 'lowest_price' })} />
@@ -181,12 +178,6 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
       </View>
     </ScrollView>
     {!!message && <Text accessibilityRole="alert" style={{ paddingHorizontal: 24, color: c.text }}>{message}</Text>}
-    {step === 8 && suggestedSpend !== undefined && <Button secondary title={`Rever orçamento com ${money(suggestedSpend)}`} onPress={() => {
-      setExpectedSpendText(suggestedSpend.toFixed(2).replace('.', ','));
-      setMessage('');
-      setSuggestedSpend(undefined);
-      setStep(5);
-    }} />}
     <View style={{ padding: 24 }}><Button title={step === 8 ? 'Montar minha semana' : 'Continuar'} disabled={!valid} onPress={() => step === 8 ? finish() : setStep(step + 1)} icon="arrow-forward" /></View>
   </View>;
 }

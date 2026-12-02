@@ -8,8 +8,9 @@ import { eligibleRecipes } from '../data/planner';
 import { useResponsive } from '../components/responsive';
 import { useApp } from '../state/AppState';
 
-function RecipeContent({ recipe, onBack, backLabel, children }: {
+function RecipeContent({ recipe, portions, onBack, backLabel, children }: {
   recipe: Recipe;
+  portions?: number;
   onBack: () => void;
   backLabel: string;
   children?: React.ReactNode;
@@ -17,7 +18,7 @@ function RecipeContent({ recipe, onBack, backLabel, children }: {
   const { state, active, toggleFavorite } = useApp();
   const c = useTheme();
   const { wide } = useResponsive();
-  const people = active?.params.people ?? state.profile.people;
+  const people = portions ?? active?.params.people ?? state.profile.people;
   const photo = recipePhotos[recipe.id];
   const credit = photo?.credit;
   const sideBySide = wide && !!photo;
@@ -59,6 +60,7 @@ export function RecipeDetails({ id, day, onBack, onReplace }: { id: string; day?
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const recipe = recipes.find(r => r.id === id);
+  const portions = state.plan.find(entry => entry.day === day)?.portions;
   if (!recipe) return <Button title="Voltar ao início" onPress={onBack} />;
   const excluded = state.profile.excludedRecipeIds.includes(id);
   const alternatives = eligibleRecipes(state.profile, recipes).filter(r => r.id !== id);
@@ -89,14 +91,14 @@ export function RecipeDetails({ id, day, onBack, onReplace }: { id: string; day?
   }
 
   return <>
-    <RecipeContent key={id} recipe={recipe} onBack={onBack} backLabel="Voltar">
+    <RecipeContent key={id} recipe={recipe} portions={portions} onBack={onBack} backLabel="Voltar">
       {!!day && <Button title="Trocar esta refeição" icon="swap-horizontal" secondary onPress={() => setChoosing(true)} />}
       <Button title={excluded ? 'Voltar a incluir esta receita' : 'Evitar nos próximos cardápios'} secondary onPress={() => toggleExcludedRecipe(id)} />
     </RecipeContent>
     {choosing && <Modal visible animationType="slide" onRequestClose={goBackInPicker}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center' }}>
         <View style={{ flex: 1, width: '100%', maxWidth: 1120 }}>
-          {preview && <RecipeContent recipe={preview} onBack={goBackInPicker} backLabel="Voltar às opções">
+          {preview && <RecipeContent recipe={preview} portions={portions} onBack={goBackInPicker} backLabel="Voltar às opções">
             {!!message && <Text accessibilityRole="alert" style={{ color: c.text }}>{message}</Text>}
             <Text style={{ color: c.muted }}>Substituir {recipe.name} no cardápio de {day}.</Text>
             <Button title="Confirmar troca" busy={busy} onPress={confirmSwap} />

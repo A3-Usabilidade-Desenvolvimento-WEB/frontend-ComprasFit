@@ -26,7 +26,7 @@ export interface PlanningInput {
   requireProteinMain?: boolean;
   mealKind?: "main" | "snack";
   previousRecipeIds?: string[];
-  recipeIds?: string[]; mealRecipeIds?: string[]; dayLabels?: string[];
+  recipeIds?: string[]; mealRecipeIds?: string[]; mealPortions?: number[]; dayLabels?: string[];
 }
 export interface ShoppingItem {
   id: string; productId: string; name: string; category: string; unit: Unit;
@@ -36,7 +36,7 @@ export interface ShoppingItem {
 }
 export interface Planning {
   id: string; createdAt: string; params: PlanningInput; budget: number; total: number; difference: number;
-  spendingTarget?: { amount: number; minimum: number; difference: number; reached: boolean };
+  spendingTarget?: { amount: number; minimum: number; maximum?: number; difference: number; reached: boolean };
   fitsBudget: boolean; meals: { day: number; slot: number; recipeId: string; recipeName: string }[];
   shoppingList: { items: ShoppingItem[]; total: number };
 }
@@ -57,7 +57,7 @@ export interface Suggestions {
 }
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string, readonly suggestedExpectedSpend?: number) { super(message); }
+  constructor(readonly status: number, message: string) { super(message); }
 }
 export function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Não foi possível completar a operação.';
@@ -94,8 +94,7 @@ async function request<T>(path: string, userId?: string, method = 'GET', body?: 
     if (Array.isArray(result?.suggestions)) details.push(...result.suggestions);
     if (typeof result?.excess === 'number') details.unshift('Excesso de R$ ' + result.excess.toFixed(2).replace('.', ',') + '.');
     const message = response.status === 401 ? 'Sessão inválida ou expirada. Entre novamente.' : result?.error || 'A API retornou HTTP ' + response.status + '.';
-    throw new ApiError(response.status, [message, ...details].join(' '),
-      typeof result?.suggestedExpectedSpend === 'number' ? result.suggestedExpectedSpend : undefined);
+    throw new ApiError(response.status, [message, ...details].join(' '));
   }
   if (result === null) throw new ApiError(response.status, 'Resposta inválida da API.');
   return result as T;

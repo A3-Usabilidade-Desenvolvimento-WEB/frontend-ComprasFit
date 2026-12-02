@@ -133,7 +133,8 @@ function useStore(session: Session | null, ready: boolean) {
     const { mealKind, mealsPerDay } = active.params;
     const mealLabel = mealsPerDay === 2 && mealKind === 'main' ? (meal.slot === 1 ? 'Almoço' : 'Jantar')
       : mealsPerDay > 1 ? String(meal.slot) : undefined;
-    return { recipeId: meal.recipeId, day: mealLabel ? label + ' · ' + mealLabel : label };
+    const portions = active.params.mealPortions?.[(meal.day - 1) * mealsPerDay + meal.slot - 1] ?? active.params.people;
+    return { recipeId: meal.recipeId, portions, day: mealLabel ? label + ' · ' + mealLabel : label };
   }) ?? [];
 
   return {
