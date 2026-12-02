@@ -2,7 +2,7 @@ import type { Recipe, PlanningInput } from '../services/api';
 import { proteinGoal, weekdays } from './recipes';
 
 export type MealCoverage = "dinner" | "lunch-dinner" | "snack";
-export type Profile = { name: string; market: string; buyingPreference: PlanningInput['buyingPreference']; people: number; days: string[]; coverage: MealCoverage; budget: number; excludedRecipeIds: string[]; goals: string[]; restrictions: string[]; appliances: string[] };
+export type Profile = { name: string; market: string; buyingPreference: PlanningInput['buyingPreference']; people: number; days: string[]; coverage: MealCoverage; budget: number; expectedSpend?: number; excludedRecipeIds: string[]; goals: string[]; restrictions: string[]; appliances: string[] };
 export const appliances = ['Fogão', 'Micro-ondas', 'Air fryer', 'Forno'];
 export const defaultProfile: Profile = { name: '', market: '', buyingPreference: 'variety', people: 1, days: weekdays.slice(0, 5), excludedRecipeIds: [], coverage: 'lunch-dinner', budget: 135, goals: [], restrictions: [], appliances: ['Fogão'] };
 export const money = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -62,6 +62,7 @@ export function planningInput(profile: Profile, recipes: Recipe[], previousRecip
     mealKind: profile.coverage === "snack" ? "snack" : "main",
     appliances: profile.appliances, restrictions: profile.restrictions,
     dayLabels, buyingPreference: profile.buyingPreference,
+    ...(profile.expectedSpend !== undefined ? { expectedSpend: profile.expectedSpend } : {}),
     ...(profile.market ? { market: profile.market } : {}),
     ...((vary || profile.goals.includes('Diferente')) && previousRecipeIds.length ? { previousRecipeIds } : {}),
     requireProteinMain: profile.goals.includes(proteinGoal),

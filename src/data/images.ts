@@ -6,6 +6,54 @@ type RecipePhoto = {
 };
 
 export const recipePhotos: Partial<Record<string, RecipePhoto>> = {
+  'frango-ensopado-batata-doce': {
+    source: require('../../assets/recipes/frango-ensopado-batata-doce.jpg'),
+    credit: null,
+  },
+  'almondegas-arroz-tomate': {
+    source: require('../../assets/recipes/almondegas-arroz-tomate.jpg'),
+    credit: null,
+  },
+  'tilapia-grelhada-arroz-cenoura': {
+    source: require('../../assets/recipes/tilapia-grelhada-arroz-cenoura.jpg'),
+    credit: null,
+  },
+  'bife-brocolis-batata-doce': {
+    source: require('../../assets/recipes/bife-brocolis-batata-doce.jpg'),
+    credit: null,
+  },
+  'ovos-tomate-pure-batata-doce': {
+    source: require('../../assets/recipes/ovos-tomate-pure-batata-doce.jpg'),
+    credit: null,
+  },
+  'feijao-batata-doce-cenoura': {
+    source: require('../../assets/recipes/feijao-batata-doce-cenoura.jpg'),
+    credit: null,
+  },
+  'sopa-lentilha-brocolis': {
+    source: require('../../assets/recipes/sopa-lentilha-brocolis.jpg'),
+    credit: null,
+  },
+  'tofu-grelhado-arroz-cenoura': {
+    source: require('../../assets/recipes/tofu-grelhado-arroz-cenoura.jpg'),
+    credit: null,
+  },
+  'creme-frio-banana-aveia': {
+    source: require('../../assets/recipes/creme-frio-banana-aveia.jpg'),
+    credit: null,
+  },
+  'panqueca-cenoura-aveia': {
+    source: require('../../assets/recipes/panqueca-cenoura-aveia.jpg'),
+    credit: null,
+  },
+  'bolinho-batata-doce-aveia': {
+    source: require('../../assets/recipes/bolinho-batata-doce-aveia.jpg'),
+    credit: null,
+  },
+  'tofu-tomate-frio': {
+    source: require('../../assets/recipes/tofu-tomate-frio.jpg'),
+    credit: null,
+  },
   'creme-tofu-cenoura': {
     source: require('../../assets/recipes/creme-tofu-cenoura.jpg'),
     credit: null,

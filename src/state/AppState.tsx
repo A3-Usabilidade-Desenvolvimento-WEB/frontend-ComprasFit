@@ -71,6 +71,7 @@ function useStore(session: Session | null, ready: boolean) {
         if (plan.params.market && stores.includes(plan.params.market)) profile.market = plan.params.market;
         profile.buyingPreference = plan.params.buyingPreference;
         profile.budget = plan.budget;
+        profile.expectedSpend = plan.params.expectedSpend;
         profile.days = plan.params.dayLabels ?? weekdays.slice(0, plan.params.periodDays);
         if (plan.params.vegan !== undefined) {
           profile.restrictions = profile.restrictions.filter(restriction => restriction !== 'Vegano');

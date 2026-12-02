@@ -18,6 +18,8 @@ export function Home({ onRecipe, onShopping, onEdit }: { onRecipe: (id: string, 
   const c = useTheme();
   const { wide, columns } = useResponsive();
   const total = active?.total ?? 0;
+  const expectedSpend = active?.params.expectedSpend;
+  const targetDifference = expectedSpend === undefined ? 0 : Math.round((total - expectedSpend) * 100) / 100;
   const list = active?.shoppingList.items ?? [];
   const people = active?.params.people ?? state.profile.people;
   const meals = state.plan.length;
@@ -57,9 +59,12 @@ export function Home({ onRecipe, onShopping, onEdit }: { onRecipe: (id: string, 
         <Icon name="wallet-outline" color="#D7F3E4" size={23}/>
       </View>
       <View style={{ gap: 4 }}><Text style={{ color: '#FFFFFF', fontSize: 35, fontWeight: '800', letterSpacing: -1 }}>{money(total)}</Text><Text style={{ color: '#C7EBD8', fontSize: 15 }}>Limite de {money(active?.budget ?? state.profile.budget)}</Text></View>
+      {expectedSpend !== undefined && <Text style={{ color: '#DDF4E6', fontSize: 14 }}>
+        Gasto previsto de {money(expectedSpend)} · {targetDifference === 0 ? 'meta atingida' : `${money(Math.abs(targetDifference))} ${targetDifference < 0 ? 'abaixo' : 'acima'} da meta`}
+      </Text>}
       <View style={{ height: 8, borderRadius: 8, backgroundColor: '#478B70', overflow: 'hidden' }}><View style={{ height: '100%', width: `${percent}%`, borderRadius: 8, backgroundColor: total > (active?.budget ?? state.profile.budget) ? '#FFC77B' : '#B6F0CF' }}/></View>
       <Text style={{ color: '#DDF4E6', fontSize: 14 }}>{meals} refeições em {days} dias · {people} {people === 1 ? 'pessoa' : 'pessoas'}</Text>
-      <Text style={{ color: '#DDF4E6', fontSize: 13, lineHeight: 19 }}>{active?.params.mealKind === 'snack' ? 'Só lanche.' : active?.params.mealsPerDay === 2 ? 'Almoço e jantar.' : active?.params.mealKind === 'main' ? 'Só jantar.' : 'Refeições selecionadas.'} {active && percent < 70 ? 'O saldo de ' + money(active.difference) + ' fica disponível porque a lista compra apenas as embalagens necessárias para essas porções. ' : ''}Consulte a origem dos preços na lista.</Text>
+      <Text style={{ color: '#DDF4E6', fontSize: 13, lineHeight: 19 }}>{active?.params.mealKind === 'snack' ? 'Só lanche.' : active?.params.mealsPerDay === 2 ? 'Almoço e jantar.' : active?.params.mealKind === 'main' ? 'Só jantar.' : 'Refeições selecionadas.'} {active && percent < 70 && (expectedSpend === undefined || targetDifference < 0) ? 'O saldo de ' + money(active.difference) + ' fica disponível porque a lista compra apenas as embalagens necessárias para essas porções. ' : ''}Consulte a origem dos preços na lista.</Text>
     </View>
     <Pressable onPress={onShopping} accessibilityRole="button" accessibilityLabel="Abrir lista de compras" style={{ flexDirection: 'row', alignItems: 'center', padding: 18, borderRadius: 22, backgroundColor: '#F0F7F3', gap: 15 }}>
       <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: '#D8EFE2', alignItems: 'center', justifyContent: 'center' }}><Icon name="basket-outline" color={c.green} size={26}/></View>

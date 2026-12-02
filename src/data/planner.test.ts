@@ -14,6 +14,11 @@ test('requires every restriction and a compatible appliance', () => {
   assert.deepEqual(eligibleRecipes({ ...defaultProfile, restrictions: ['Vegano','Glúten'] }, [recipe]), []);
   assert.throws(() => planningInput({ ...defaultProfile, appliances: ['Forno'] }, [recipe]));
 });
+test('sends the optional expected spend separately from the weekly limit', () => {
+  const params = planningInput({ ...defaultProfile, budget: 700, expectedSpend: 550.5 }, [recipe]);
+  assert.equal(params.budget, 700);
+  assert.equal(params.expectedSpend, 550.5);
+});
 test('goals prioritize compatible recipes from the server', () => {
   const other = { ...recipe, id: 'r2', preferences: { ...recipe.preferences, goals: ['Conforto e sabor'] } };
   const params = planningInput({ ...defaultProfile, goals: ['Conforto e sabor'] }, [recipe, other]);

@@ -18,6 +18,7 @@ export interface Recipe {
 }
 export interface PlanningInput {
   budget: number; people: number; periodDays: number; mealsPerDay: number;
+  expectedSpend?: number;
   buyingPreference: 'lowest_price' | 'variety'; vegetarian: boolean;
   market?: string;
   appliances?: string[]; restrictions?: string[];

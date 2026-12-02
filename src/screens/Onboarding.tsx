@@ -21,6 +21,8 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
   const [step, setStep] = useState(welcomeOnly ? 0 : initialStep);
   const { state, generate, recipes, markets } = useApp();
   const [profile, setProfile] = useState(state.profile);
+  const [expectedSpendText, setExpectedSpendText] = useState(() =>
+    state.profile.expectedSpend?.toFixed(2).replace('.', ',') ?? '');
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState('');
   const updateProfile = (patch: Partial<Profile>) => setProfile(current => ({ ...current, ...patch }));
@@ -33,7 +35,13 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
     updateProfile({ [key]: next });
   };
   const validName = normalizePersonName(profile.name);
-  const valid = step === 1 ? validName !== null : step === 4 ? profile.days.length > 0 : step === 8 ? eligibleRecipes(profile, recipes).length > 0 : true;
+  const spendText = expectedSpendText.trim().replace(/^R\$\s*/i, '');
+  const expectedSpend = spendText ? Number(spendText.replace(',', '.')) : undefined;
+  const spendError = expectedSpend === undefined ? ''
+    : !/^\d+([,.]\d{1,2})?$/.test(spendText) || expectedSpend < 0.01 ? 'Informe um valor válido a partir de R$ 0,01.'
+    : expectedSpend > profile.budget ? 'O gasto previsto deve caber no limite semanal.' : '';
+  const valid = step === 1 ? validName !== null : step === 4 ? profile.days.length > 0 : step === 5 ? !spendError
+    : step === 8 ? eligibleRecipes(profile, recipes).length > 0 : true;
   const adjustment = step === 8 && !valid ? filterAdjustment(profile, recipes) : null;
   const finish = async () => {
     if (generating) return;
@@ -42,8 +50,12 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
       setMessage(personNameError);
       return;
     }
+    if (spendError) {
+      setStep(5);
+      return;
+    }
     setGenerating(true); setMessage('');
-    try { await generate({ ...profile, name: validName }); onFinish(); }
+    try { await generate({ ...profile, name: validName, expectedSpend }); onFinish(); }
     catch (error) { setMessage(error instanceof Error ? error.message : 'Falha ao gerar o planejamento.'); }
     finally { setGenerating(false); }
   };
@@ -137,9 +149,22 @@ export function Onboarding({ onFinish, editing = false, onCancel, initialStep = 
           </View>
           <Text style={{ textAlign: 'center', color: c.muted }}>{profile.days.length} dias selecionados</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{weekdays.map(day => <View key={day} style={{ width: '46%', flexGrow: 1 }}><Chip title={day} selected={profile.days.includes(day)} onPress={() => toggle('days', day)} /></View>)}</View></>}
         {step === 5 && <><Text style={{ fontSize: 58, fontWeight: '800', textAlign: 'center', color: c.text }}>{money(profile.budget)}</Text><Text style={{ textAlign: 'center', color: c.muted }}>de limite para as refeições selecionadas</Text><Slider accessibilityLabel="Orçamento semanal" minimumValue={30} maximumValue={750} step={5} value={profile.budget} onValueChange={budget => updateProfile({ budget })} minimumTrackTintColor={c.green} maximumTrackTintColor={c.border} thumbTintColor={c.green} style={{ width: '100%', height: 48 }} /><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: c.muted }}>R$ 30</Text><Text style={{ color: c.muted }}>R$ 750</Text></View>
+          <View style={{ gap: 8 }}>
+            <Text style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>Gasto previsto (opcional)</Text>
+            <View style={[ui.row, { minHeight: 52, borderWidth: 1, borderColor: spendError ? '#B44335' : c.border, borderRadius: 14, backgroundColor: c.white, paddingHorizontal: 14 }]}>
+              <Text style={{ color: c.muted, fontSize: 16 }}>R$</Text>
+              <TextInput accessibilityLabel="Gasto previsto em reais" inputMode="decimal" value={expectedSpendText}
+                onChangeText={setExpectedSpendText} placeholder="0,00" placeholderTextColor={c.muted}
+                style={{ flex: 1, paddingVertical: 12, fontSize: 16, color: c.text }} />
+            </View>
+            <Text style={{ color: c.muted, lineHeight: 20 }}>O ComprasFit busca uma lista próxima desse valor dentro do limite semanal.</Text>
+            {!!spendError && <Text accessibilityRole="alert" style={{ color: '#B44335' }}>{spendError}</Text>}
+          </View>
           <Chip title="Economizar" selected={profile.buyingPreference === 'lowest_price'} onPress={() => updateProfile({ buyingPreference: 'lowest_price' })} />
           <Chip title="Variar e aproveitar o orçamento" selected={profile.buyingPreference === 'variety'} onPress={() => updateProfile({ buyingPreference: 'variety' })} />
-          <Text style={{ color: c.muted }}>{profile.buyingPreference === 'lowest_price' ? 'Busca uma compra mais barata, alternando até três receitas.' : 'Prioriza pratos e proteínas diferentes e compara o valor das embalagens dentro do limite.'}</Text></>}
+          <Text style={{ color: c.muted }}>{profile.buyingPreference === 'lowest_price'
+            ? expectedSpend && !spendError ? 'Considera o menor custo ao desempatar listas igualmente próximas da meta.' : 'Busca uma compra mais barata, alternando até três receitas.'
+            : 'Incentiva pratos e proteínas diferentes e compara o valor das embalagens dentro do limite.'}</Text></>}
         {step === 6 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{goalOptions.map(goal => <View key={goal.name} style={{ width: '46%', flexGrow: 1 }}><Chip title={goal.label ?? goal.name} emoji={goal.emoji} color={goal.color} selected={profile.goals.includes(goal.name)} onPress={() => toggle('goals', goal.name)} /></View>)}</View>}
         {step === 7 && <><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{['Nenhuma', 'Vegetariano', 'Vegano', 'Peixe', 'Glúten'].map((restriction, i) => <View key={restriction} style={{ width: '46%', flexGrow: 1 }}><Chip title={restriction === 'Peixe' || restriction === 'Glúten' ? 'Sem ' + restriction.toLowerCase() : restriction} emoji={['🍽️','🥕','🥬','🐟','🌾'][i]} selected={restriction === 'Nenhuma' ? !profile.restrictions.length : profile.restrictions.includes(restriction)} onPress={() => toggle('restrictions', restriction)} /></View>)}</View><Text style={{ color: c.muted, fontSize: 14 }}>Confira sempre os rótulos dos produtos em caso de alergias.</Text></>}
         {step === 8 && <><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{appliances.map((appliance) => <View key={appliance} style={{ width: '46%', flexGrow: 1 }}><Chip preserveLabel title={applianceLabel(appliance)} selected={profile.appliances.includes(appliance)} onPress={() => toggle('appliances', appliance)} /></View>)}</View>{!valid && <View style={{ gap: 10 }}>
